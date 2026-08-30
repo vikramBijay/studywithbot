@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  body { margin: 0; background: #111; font-family: monospace; }
+  #wrap { position: relative; display: inline-block; }
+  img { display: block; max-width: 100vw; }
+  #output {
+    position: fixed; top: 0; right: 0; width: 380px; height: 100vh;
+    background: #000; color: #0f0; padding: 12px; overflow-y: auto;
+    font-size: 13px; white-space: pre-wrap;
+  }
+  .dot {
+    position: absolute; width: 8px; height: 8px; background: red;
+    border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none;
+  }
+</style>
+</head>
+<body>
+  <div id="wrap">
+    <img id="frame" src="frame.png" />
+  </div>
+  <div id="output">Click on each cushion's TOP-CENTER point (where the character's feet/base would rest), in order: Aarav, Meera, Isha, Diya, Kabir, Rohan.
+
+Results will appear here ↓
+</div>
+
+<script>
+  const img = document.getElementById('frame');
+  const wrap = document.getElementById('wrap');
+  const output = document.getElementById('output');
+  const labels = ['aarav', 'meera', 'isha', 'diya', 'kabir', 'rohan'];
+  let clickCount = 0;
+  let results = [];
+
+  wrap.addEventListener('click', (e) => {
+    const rect = img.getBoundingClientRect();
+    const xPct = ((e.clientX - rect.left) / rect.width) * 100;
+    const yPct = ((e.clientY - rect.top) / rect.height) * 100;
+    const bottomPct = 100 - yPct;
+
+    const dot = document.createElement('div');
+    dot.className = 'dot';
+    dot.style.left = (e.clientX - rect.left) + 'px';
+    dot.style.top = (e.clientY - rect.top) + 'px';
+    wrap.appendChild(dot);
+
+    const label = labels[clickCount] || `point${clickCount + 1}`;
+    results.push({ label, left: xPct.toFixed(1), bottom: bottomPct.toFixed(1) });
+    clickCount++;
+
+    let text = 'const CHARACTERS = [\n';
+    results.forEach(r => {
+      text += `  { id: "${r.label}", left: ${r.left}, bottom: ${r.bottom} },\n`;
+    });
+    text += '];';
+    output.textContent = text;
+  });
+</script>
+</body>
+</html>

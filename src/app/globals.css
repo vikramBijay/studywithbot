@@ -1,0 +1,195 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --background: #0a0a1a;
+  --foreground: #ffffff;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+/* ── Character Animations ── */
+@keyframes sway {
+  0%, 100% { transform: rotate(-1deg); }
+  50% { transform: rotate(1deg); }
+}
+.char-sway {
+  animation: sway 6s infinite ease-in-out;
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+}
+.char-breathe {
+  animation: breathe 4s infinite ease-in-out;
+}
+
+/* ── Scene Atmosphere ── */
+@keyframes smokeRise {
+  0% { transform: translateY(0) scale(1); opacity: 0; }
+  20% { opacity: 0.6; }
+  100% { transform: translateY(-50px) scale(2); opacity: 0; }
+}
+.smoke-particle {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  background: radial-gradient(circle, rgba(200,200,200,0.4) 0%, rgba(200,200,200,0) 70%);
+  border-radius: 50%;
+  animation: smokeRise 4s infinite ease-in-out;
+}
+
+/* ── UI Components ── */
+.status-badge {
+  position: absolute;
+  top: -15%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 5;
+  white-space: nowrap;
+}
+
+.badge-icon {
+  font-size: 16px;
+  margin-bottom: 2px;
+  animation: flicker 2s infinite ease-in-out;
+}
+
+.badge-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff8e7;
+  text-shadow: 0 2px 6px rgba(0,0,0,0.9);
+}
+
+.badge-status {
+  font-size: 11px;
+  color: #ffcf8a;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.9);
+}
+
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.65; }
+}
+
+.focus-card {
+  position: absolute;
+  top: 100px;
+  left: 24px;
+  width: 220px;
+  z-index: 40;
+  background: rgba(20, 15, 10, 0.7);
+  backdrop-filter: blur(8px);
+  border-radius: 12px;
+  padding: 16px;
+  color: #fff8e7;
+}
+.focus-display {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+}
+.focus-candle {
+  font-size: 24px;
+  animation: flicker 2s infinite ease-in-out;
+}
+.focus-time {
+  font-size: 24px;
+  font-weight: bold;
+}
+.focus-label {
+  font-size: 14px;
+  color: #ffcf8a;
+}
+.focus-message {
+  font-size: 12px;
+  color: #aaa;
+  margin-top: 5px;
+}
+
+.bottom-bar {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  background: rgba(20, 15, 10, 0.8);
+  padding: 12px 20px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.bottom-bar select {
+  background: rgba(0,0,0,0.5);
+  color: #fff;
+  border: 1px solid rgba(255,255,255,0.2);
+  padding: 6px 12px;
+  border-radius: 6px;
+  outline: none;
+}
+.btn-start {
+  background: linear-gradient(to right, #d4a373, #faedcd);
+  color: #333;
+  font-weight: 600;
+  border: none;
+  padding: 8px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+}
+.btn-end {
+  background: transparent;
+  color: #ffcf8a;
+  border: 1px solid #ffcf8a;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.top-nav {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 20px 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  z-index: 40;
+}
+.nav-title {
+  font-size: 24px;
+  font-weight: 600;
+  color: #fff8e7;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+}
+.nav-subtitle {
+  font-size: 13px;
+  color: #d4a373;
+}
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.live-clock {
+  font-size: 16px;
+  font-weight: 500;
+  color: #fff;
+  background: rgba(0,0,0,0.5);
+  padding: 6px 12px;
+  border-radius: 8px;
+  backdrop-filter: blur(4px);
+}
