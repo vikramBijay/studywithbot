@@ -14,7 +14,8 @@ const INITIAL_BOTS = [
     subjects: "Math, Physics, Engineering",
     studyHoursToday: 0, dailyLimit: 14,
     focusProb: 0.98, breakProb: 0.05,
-    weeklyTotal: 0 
+    weeklyTotal: 0,
+    coins: 0, bondLevel: 1, bondXP: 0, distractImmune: 0
   },
   {
     id: "meera", src: "/meera.png", name: "Meera", 
@@ -24,7 +25,8 @@ const INITIAL_BOTS = [
     subjects: "Literature, Psychology, Humanities",
     studyHoursToday: 0, dailyLimit: 6,
     focusProb: 0.90, breakProb: 0.15,
-    weeklyTotal: 0
+    weeklyTotal: 0,
+    coins: 0, bondLevel: 1, bondXP: 0, distractImmune: 0
   },
   {
     id: "isha", src: "/isha.png", name: "Isha", 
@@ -34,7 +36,8 @@ const INITIAL_BOTS = [
     subjects: "Science, Art, History",
     studyHoursToday: 0, dailyLimit: 5,
     focusProb: 0.92, breakProb: 0.10,
-    weeklyTotal: 0
+    weeklyTotal: 0,
+    coins: 0, bondLevel: 1, bondXP: 0, distractImmune: 0
   },
   {
     id: "diya", src: "/diya.png", name: "Diya", 
@@ -44,7 +47,8 @@ const INITIAL_BOTS = [
     subjects: "Revision, Note-making, Exam Prep",
     studyHoursToday: 0, dailyLimit: 10,
     focusProb: 0.97, breakProb: 0.08,
-    weeklyTotal: 0
+    weeklyTotal: 0,
+    coins: 0, bondLevel: 1, bondXP: 0, distractImmune: 0
   },
   {
     id: "kabir", src: "/kabir.png", name: "Kabir", 
@@ -54,7 +58,8 @@ const INITIAL_BOTS = [
     subjects: "Chemistry, General Subjects",
     studyHoursToday: 0, dailyLimit: 8,
     focusProb: 0.93, breakProb: 0.12,
-    weeklyTotal: 0
+    weeklyTotal: 0,
+    coins: 0, bondLevel: 1, bondXP: 0, distractImmune: 0
   },
   {
     id: "rohan", src: "/rohan.png", name: "Rohan", 
@@ -64,7 +69,8 @@ const INITIAL_BOTS = [
     subjects: "Coding, Tech, Deep Work",
     studyHoursToday: 0, dailyLimit: 16,
     focusProb: 0.99, breakProb: 0.02,
-    weeklyTotal: 0
+    weeklyTotal: 0,
+    coins: 0, bondLevel: 1, bondXP: 0, distractImmune: 0
   },
 ];
 
@@ -273,8 +279,15 @@ function CharacterCard({ char, onClick }: { char: any, onClick: () => void }) {
   );
 }
 
-function ProfileModal({ bot, onClose, onThrowPaperBall }: { bot: any, onClose: () => void, onThrowPaperBall: (botId: string) => void }) {
+const SHOP_ITEMS_DEF = [
+  { id: 'coffee',     label: '☕ Specialty Coffee',           cost: 18,  bondXP: 20, description: 'Reduces distraction chance for 24h.' },
+  { id: 'notes',      label: '📚 Premium Notes',              cost: 30,  bondXP: 35, description: 'Adds +1h to their daily study limit.' },
+  { id: 'headphones', label: '🎧 Noise-Cancelling Headphones', cost: 72, bondXP: 80, description: 'Makes them immune to distraction today.' },
+];
+
+function ProfileModal({ bot, onClose, onThrowPaperBall, userCoins, onBuyItem }: { bot: any, onClose: () => void, onThrowPaperBall: (botId: string) => void, userCoins: number, onBuyItem: (botId: string, itemId: string) => void }) {
   const [chatHistory, setChatHistory] = useState<{sender: 'user' | 'bot', text: string}[]>([]);
+  const [modalTab, setModalTab] = useState<'chat' | 'shop'>('chat');
   
   useEffect(() => {
     setChatHistory([]); // Reset chat when modal opens or bot changes
@@ -394,38 +407,68 @@ function ProfileModal({ bot, onClose, onThrowPaperBall }: { bot: any, onClose: (
               </div>
            </div>
 
-           {/* Interactive Chat Window */}
-           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px', background: 'rgba(0,0,0,0.4)', borderRadius: '16px', padding: '16px', marginTop: '10px', border: '1px solid rgba(255,255,255,0.05)' }}>
-             <div style={{ fontSize: '11px', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', letterSpacing: '1px', fontWeight: 600 }}>Chat with {bot.name}</div>
-             
-             <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px', minHeight: '120px', maxHeight: '180px', paddingRight: '8px' }}>
-               {chatHistory.length === 0 ? (
-                 <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: '13px', fontStyle: 'italic', margin: 'auto' }}>
-                    {isOffline ? `${bot.name} is currently offline.` : `Select a prompt below to start chatting...`}
-                 </div>
-               ) : (
-                 chatHistory.map((msg, i) => (
-                   <div key={i} style={{ alignSelf: msg.sender === 'user' ? 'flex-end' : 'flex-start', background: msg.sender === 'user' ? 'linear-gradient(135deg, #d4a373, #a37c54)' : 'rgba(255,255,255,0.1)', color: msg.sender === 'user' ? '#fff' : '#e0e0e0', padding: '10px 14px', borderRadius: '16px', borderBottomRightRadius: msg.sender === 'user' ? '4px' : '16px', borderBottomLeftRadius: msg.sender === 'bot' ? '4px' : '16px', fontSize: '13px', maxWidth: '85%', lineHeight: '1.4' }}>
-                     {msg.text}
-                   </div>
-                 ))
-               )}
-             </div>
-
-             <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.05)', opacity: isOffline ? 0.5 : 1, pointerEvents: isOffline ? 'none' : 'auto' }}>
-               {PREDEFINED_PROMPTS.map(p => (
-                 <button 
-                   key={p.id} 
-                   onClick={() => handlePromptClick(p.id, p.label)}
-                   style={{ whiteSpace: 'nowrap', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '8px 14px', borderRadius: '20px', color: '#ccc', fontSize: '12px', cursor: 'pointer', transition: 'all 0.2s' }}
-                   onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = '#fff'; }}
-                   onMouseOut={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.color = '#ccc'; }}
-                 >
-                   {p.label}
-                 </button>
-               ))}
-             </div>
+           {/* Tab Switcher */}
+           <div style={{ display: 'flex', gap: '8px', marginTop: '10px' }}>
+             <button onClick={() => setModalTab('chat')} style={{ flex: 1, padding: '8px', borderRadius: '10px', border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: '13px', background: modalTab === 'chat' ? 'linear-gradient(135deg, #d4a373, #a37c54)' : 'rgba(255,255,255,0.05)', color: modalTab === 'chat' ? '#fff' : '#aaa', transition: 'all 0.2s' }}>💬 Chat</button>
+             <button onClick={() => setModalTab('shop')} style={{ flex: 1, padding: '8px', borderRadius: '10px', border: 'none', cursor: 'pointer', fontWeight: 600, fontSize: '13px', background: modalTab === 'shop' ? 'linear-gradient(135deg, #d4a373, #a37c54)' : 'rgba(255,255,255,0.05)', color: modalTab === 'shop' ? '#fff' : '#aaa', transition: 'all 0.2s' }}>🎁 Gift Shop</button>
            </div>
+
+           {/* Chat Tab */}
+           {modalTab === 'chat' && (
+             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px', background: 'rgba(0,0,0,0.4)', borderRadius: '16px', padding: '16px', marginTop: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
+               <div style={{ fontSize: '11px', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', letterSpacing: '1px', fontWeight: 600 }}>Chat with {bot.name}</div>
+               <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '10px', minHeight: '120px', maxHeight: '180px', paddingRight: '8px' }}>
+                 {chatHistory.length === 0 ? (
+                   <div style={{ color: 'rgba(255,255,255,0.3)', fontSize: '13px', fontStyle: 'italic', margin: 'auto' }}>
+                      {isOffline ? `${bot.name} is currently offline.` : `Select a prompt below to start chatting...`}
+                   </div>
+                 ) : (
+                   chatHistory.map((msg, i) => (
+                     <div key={i} style={{ alignSelf: msg.sender === 'user' ? 'flex-end' : 'flex-start', background: msg.sender === 'user' ? 'linear-gradient(135deg, #d4a373, #a37c54)' : 'rgba(255,255,255,0.1)', color: msg.sender === 'user' ? '#fff' : '#e0e0e0', padding: '10px 14px', borderRadius: '16px', borderBottomRightRadius: msg.sender === 'user' ? '4px' : '16px', borderBottomLeftRadius: msg.sender === 'bot' ? '4px' : '16px', fontSize: '13px', maxWidth: '85%', lineHeight: '1.4' }}>
+                       {msg.text}
+                     </div>
+                   ))
+                 )}
+               </div>
+               <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.05)', opacity: isOffline ? 0.5 : 1, pointerEvents: isOffline ? 'none' : 'auto' }}>
+                 {PREDEFINED_PROMPTS.map(p => (
+                   <button key={p.id} onClick={() => handlePromptClick(p.id, p.label)} style={{ whiteSpace: 'nowrap', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '8px 14px', borderRadius: '20px', color: '#ccc', fontSize: '12px', cursor: 'pointer', transition: 'all 0.2s' }} onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = '#fff'; }} onMouseOut={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.color = '#ccc'; }}>
+                     {p.label}
+                   </button>
+                 ))}
+               </div>
+             </div>
+           )}
+
+           {/* Gift Shop Tab */}
+           {modalTab === 'shop' && (
+             <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '10px', background: 'rgba(0,0,0,0.4)', borderRadius: '16px', padding: '16px', marginTop: '8px', border: '1px solid rgba(255,255,255,0.05)' }}>
+               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                 <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', letterSpacing: '1px', fontWeight: 600 }}>Gift Shop for {bot.name}</span>
+                 <span style={{ fontSize: '13px', color: '#faedcd', fontWeight: 700 }}>🪙 {userCoins} coins</span>
+               </div>
+               <div style={{ fontSize: '11px', color: '#d4a373' }}>Bond Level ❤️ {bot.bondLevel || 1} &nbsp;·&nbsp; {bot.bondXP || 0} XP</div>
+               <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                 {SHOP_ITEMS_DEF.map(item => {
+                   const canAfford = userCoins >= item.cost;
+                   return (
+                     <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(255,255,255,0.04)', borderRadius: '12px', padding: '12px 14px', border: `1px solid ${canAfford ? 'rgba(212,163,115,0.3)' : 'rgba(255,255,255,0.05)'}` }}>
+                       <div style={{ flex: 1 }}>
+                         <div style={{ fontSize: '14px', fontWeight: 600, color: canAfford ? '#fff8e7' : '#666' }}>{item.label}</div>
+                         <div style={{ fontSize: '11px', color: 'rgba(255,255,255,0.4)', marginTop: '2px' }}>{item.description}</div>
+                       </div>
+                       <button
+                         onClick={() => canAfford && onBuyItem(bot.id, item.id)}
+                         style={{ padding: '8px 16px', borderRadius: '20px', border: 'none', cursor: canAfford ? 'pointer' : 'not-allowed', fontWeight: 700, fontSize: '12px', background: canAfford ? 'linear-gradient(135deg, #d4a373, #a37c54)' : 'rgba(255,255,255,0.07)', color: canAfford ? '#fff' : '#555', transition: 'all 0.2s', whiteSpace: 'nowrap' }}
+                       >
+                         🪙 {item.cost}
+                       </button>
+                     </div>
+                   );
+                 })}
+               </div>
+             </div>
+           )}
         </div>
       </div>
     </div>
@@ -439,11 +482,13 @@ export default function StudyRoom() {
   const [isActive, setIsActive] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [userWeeklyTotal, setUserWeeklyTotal] = useState(0);
+  const [userCoins, setUserCoins] = useState(0);
   const [duration, setDuration] = useState(50);
   const [showUI, setShowUI] = useState(true);
   const [selectedBot, setSelectedBot] = useState<any>(null);
   const [isMuted, setIsMuted] = useState(false);
   const [isPowerSave, setIsPowerSave] = useState(false);
+  const [activityFeed, setActivityFeed] = useState<string[]>([]);
 
   const [showOfflineModal, setShowOfflineModal] = useState(false);
   const [offlineInputMins, setOfflineInputMins] = useState(60);
@@ -584,6 +629,10 @@ export default function StudyRoom() {
     
     setUserWeeklyTotal(parsedUserWeekly);
     localStorage.setItem('lantern_user_weekly_v3', parsedUserWeekly.toString());
+
+    // Load user coins
+    const savedCoins = parseInt(localStorage.getItem('lantern_user_coins_v1') || '0', 10);
+    setUserCoins(savedCoins);
     
     const savedActive = localStorage.getItem('lantern_user_active_v3');
     if (savedActive === 'true' && !isNewDay) {
@@ -594,6 +643,51 @@ export default function StudyRoom() {
     }
   }, []);
 
+  // Gift handler: user buys an item for a bot
+  const SHOP_ITEMS = [
+    { id: 'coffee',      label: '☕ Specialty Coffee',          cost: 18,  bondXP: 20, description: 'Reduces distraction chance for 24h.' },
+    { id: 'notes',       label: '📚 Premium Notes',             cost: 30,  bondXP: 35, description: 'Adds +1h to their daily study limit.' },
+    { id: 'headphones',  label: '🎧 Noise-Cancelling Headphones', cost: 72, bondXP: 80, description: 'Makes them immune to distraction today.' },
+  ];
+
+  const handleBuyItem = (botId: string, itemId: string) => {
+    const item = SHOP_ITEMS.find(i => i.id === itemId);
+    if (!item) return;
+
+    setUserCoins(prev => {
+      if (prev < item.cost) return prev; // not enough coins
+      const newCoins = prev - item.cost;
+      localStorage.setItem('lantern_user_coins_v1', newCoins.toString());
+
+      // Apply buff to bot
+      setBots((prevBots: any) => {
+        const newBots = prevBots.map((b: any) => {
+          if (b.id !== botId) return b;
+          let updated = { ...b, bondXP: (b.bondXP || 0) + item.bondXP };
+          // Calculate bond level (every 100 XP = +1 level, max 5)
+          updated.bondLevel = Math.min(5, 1 + Math.floor(updated.bondXP / 100));
+          if (itemId === 'coffee') {
+            updated.distractImmune = Date.now() + 86400000; // 24h immunity
+          } else if (itemId === 'notes') {
+            updated.dailyLimit = (b.dailyLimit || 8) + 1;
+          } else if (itemId === 'headphones') {
+            updated.distractImmune = Date.now() + 86400000;
+            updated.focusProb = Math.min(0.999, (b.focusProb || 0.9) + 0.05);
+          }
+          return updated;
+        });
+        localStorage.setItem('lantern_bots_v3', JSON.stringify(newBots));
+        return newBots;
+      });
+
+      // Add to activity feed
+      const botName = INITIAL_BOTS.find(b => b.id === botId)?.name || botId;
+      setActivityFeed(prev => [`You gifted ${item.label} to ${botName}! 🎁`, ...prev.slice(0, 9)]);
+
+      return newCoins;
+    });
+  };
+
   // 2. USER TIMER LOGIC
   useEffect(() => {
     if (isActive) {
@@ -601,6 +695,15 @@ export default function StudyRoom() {
         setElapsedSeconds(prev => {
           const newVal = prev + 1;
           localStorage.setItem('lantern_user_timer_v3', newVal.toString());
+          // Earn 1 coin every 600 seconds (10 min) of focus
+          if (newVal % 600 === 0) {
+            setUserCoins(c => {
+              const nc = c + 1;
+              localStorage.setItem('lantern_user_coins_v1', nc.toString());
+              setActivityFeed(feed => [`🪙 You earned 1 Focus Coin!`, ...feed.slice(0, 9)]);
+              return nc;
+            });
+          }
           return newVal;
         });
       }, 1000);
@@ -668,7 +771,6 @@ export default function StudyRoom() {
             newStatus = 'focused';
             newStatusText = 'Just returned';
           }
-
           if (newStatus === 'done') return bot;
 
           if (newStatus === 'focused') {
@@ -679,6 +781,9 @@ export default function StudyRoom() {
             }
           }
 
+          // Check distract immunity (from gifts)
+          const isImmune = bot.distractImmune && Date.now() < bot.distractImmune;
+
           if (newStatus !== 'done' && newStatus !== 'offline') {
             const roll = Math.random();
             // Scale probabilities to realistically span hours instead of seconds
@@ -687,9 +792,9 @@ export default function StudyRoom() {
             
             if (newStatus === 'focused' && roll < breakChancePerTick) {
               // 15% chance a break is actually them getting distracted
-              if (Math.random() < 0.15) {
+              if (!isImmune && Math.random() < 0.15) {
                 newStatus = 'distracted';
-              } else {
+              } else if (!isImmune) {
                 newStatus = 'break';
               }
             } else if ((newStatus === 'break' || newStatus === 'distracted') && roll < returnChancePerTick) {
@@ -713,9 +818,9 @@ export default function StudyRoom() {
               newStatusText = moodObj.mood; 
             } else {
               if (moodObj.id === 'sleepy' || moodObj.id === 'fading') {
-                newStatusText = `Barely Awake 🥱`;
+                newStatusText = `Barely Awake 😴`;
               } else if (moodObj.id === 'burnt_out') {
-                newStatusText = `Running on fumes 🥵`;
+                newStatusText = `Running on fumes 🔥`;
               } else {
                 const subjects = BOT_SUBJECTS[bot.id] || ["Studying"];
                 if (bot.status !== 'focused' || bot.statusText.includes('Awake') || bot.statusText.includes('fumes') || bot.statusText.includes('returned')) {
@@ -726,18 +831,49 @@ export default function StudyRoom() {
             }
           }
 
-          return { ...bot, status: newStatus, statusText: newStatusText, studyHoursToday: newStudyHours, weeklyTotal: bot.weeklyTotal };
+          // Bots earn coins while focused (1 coin per 10min = ~1 per 120 ticks of 5s)
+          let newCoins = bot.coins || 0;
+          if (newStatus === 'focused') {
+            newCoins = newCoins + (5 / 600); // fractional: 5s tick / 600s per coin
+          }
+
+          return { ...bot, status: newStatus, statusText: newStatusText, studyHoursToday: newStudyHours, weeklyTotal: bot.weeklyTotal, coins: newCoins };
         });
 
-        localStorage.setItem('lantern_bots_v3', JSON.stringify(newBots));
+        // Bot-to-Bot gifting AI (runs after map so we have updated coins)
+        const BOT_GIFT_COSTS = { coffee: 18, notes: 30 };
+        const BOT_GIFT_LABELS: Record<string, string> = { coffee: '☕ Coffee', notes: '📚 Premium Notes' };
+
+        const gifterBot = newBots.find((b: any) => (b.coins || 0) >= 18 && b.status === 'break' && Math.random() < 0.004);
+        let finalBots = newBots;
+        if (gifterBot) {
+          const potentialRecipients = newBots.filter((b: any) => b.id !== gifterBot.id && b.status !== 'offline');
+          if (potentialRecipients.length > 0) {
+            const recipient = potentialRecipients[Math.floor(Math.random() * potentialRecipients.length)];
+            const giftId = gifterBot.coins >= 30 && Math.random() < 0.3 ? 'notes' : 'coffee';
+            const giftCost = BOT_GIFT_COSTS[giftId as keyof typeof BOT_GIFT_COSTS];
+            finalBots = newBots.map((b: any) => {
+              if (b.id === gifterBot.id) return { ...b, coins: (b.coins || 0) - giftCost };
+              if (b.id === recipient.id) {
+                const updated: any = { ...b, distractImmune: Date.now() + 86400000 };
+                if (giftId === 'notes') updated.dailyLimit = (b.dailyLimit || 8) + 1;
+                return updated;
+              }
+              return b;
+            });
+            setActivityFeed((prev: string[]) => [`${gifterBot.name} gifted ${BOT_GIFT_LABELS[giftId]} to ${recipient.name}! 🎁`, ...prev.slice(0, 9)]);
+          }
+        }
+
+        localStorage.setItem('lantern_bots_v3', JSON.stringify(finalBots));
         localStorage.setItem('lantern_last_active_time', Date.now().toString());
         
         setSelectedBot((currentSelected: any) => {
           if (!currentSelected) return null;
-          return newBots.find((b: any) => b.id === currentSelected.id) || currentSelected;
+          return finalBots.find((b: any) => b.id === currentSelected.id) || currentSelected;
         });
 
-        return newBots;
+        return finalBots;
       });
     }, 5000); 
 
@@ -847,9 +983,27 @@ export default function StudyRoom() {
             <div style={{ background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(20px)', border: '1px solid rgba(255,255,255,0.1)', padding: '10px 20px', borderRadius: '30px', boxShadow: '0 10px 30px rgba(0,0,0,0.3)' }}>
               <LiveClock />
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(20px)', padding: '10px 20px', borderRadius: '30px', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 10px 30px rgba(0,0,0,0.3)', cursor: 'pointer' }}>
+            <div 
+              onClick={() => {
+                setBots(prev => {
+                  const newBots = [...prev];
+                  const focusedBots = newBots.filter(b => b.status === 'focused' || b.status === 'break');
+                  if(focusedBots.length > 0) {
+                    const randomBot = focusedBots[Math.floor(Math.random() * focusedBots.length)];
+                    randomBot.status = 'distracted';
+                    randomBot.statusText = 'Scrolling Instagram 📱';
+                  }
+                  return newBots;
+                });
+              }}
+              style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(20px)', padding: '10px 20px', borderRadius: '30px', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 10px 30px rgba(0,0,0,0.3)', cursor: 'pointer', transition: 'background 0.2s' }}
+              onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
+              onMouseOut={e => e.currentTarget.style.background = 'rgba(0,0,0,0.4)'}
+              title="Cheat: Click to distract a random bot"
+            >
               <div style={{ width: '28px', height: '28px', background: 'linear-gradient(to top right, #d4a373, #faedcd)', borderRadius: '50%', boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.2)' }}></div>
-              <span style={{ fontSize: '14px', fontWeight: 500, color: 'rgba(255,255,255,0.9)' }}>Vikram ▾</span>
+              <span style={{ fontSize: '14px', fontWeight: 500, color: 'rgba(255,255,255,0.9)' }}>Vikram 👑</span>
+              <span style={{ fontSize: '13px', fontWeight: 700, color: '#faedcd', background: 'rgba(0,0,0,0.3)', padding: '2px 10px', borderRadius: '20px' }}>🪙 {userCoins}</span>
             </div>
           </div>
         </div>
@@ -872,7 +1026,20 @@ export default function StudyRoom() {
 
       <div className="absolute inset-0 pointer-events-none" style={{ zIndex: 35, background: "radial-gradient(ellipse at center, transparent 40%, rgba(5,5,20,0.65) 100%)" }} />
 
-      <ProfileModal bot={selectedBot} onClose={() => setSelectedBot(null)} onThrowPaperBall={handleThrowPaperBall} />
+      <ProfileModal bot={selectedBot} onClose={() => setSelectedBot(null)} onThrowPaperBall={handleThrowPaperBall} userCoins={userCoins} onBuyItem={handleBuyItem} />
+
+      {/* Activity Feed Ticker */}
+      {activityFeed.length > 0 && (
+        <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 50, background: 'rgba(10,8,5,0.85)', backdropFilter: 'blur(10px)', borderTop: '1px solid rgba(212,163,115,0.2)', padding: '8px 24px', display: 'flex', alignItems: 'center', gap: '24px', overflow: 'hidden' }}>
+          <span style={{ fontSize: '11px', color: '#d4a373', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '1px', whiteSpace: 'nowrap' }}>🏘️ Village</span>
+          <div style={{ flex: 1, overflow: 'hidden', display: 'flex', gap: '32px' }}>
+            {activityFeed.slice(0, 3).map((msg, i) => (
+              <span key={i} style={{ fontSize: '13px', color: i === 0 ? '#fff8e7' : 'rgba(255,255,255,0.45)', whiteSpace: 'nowrap' }}>{msg}</span>
+            ))}
+          </div>
+          <button onClick={() => setActivityFeed([])} style={{ background: 'none', border: 'none', color: 'rgba(255,255,255,0.3)', cursor: 'pointer', fontSize: '16px', padding: '0 4px' }}>✕</button>
+        </div>
+      )}
 
       {/* Offline Study Modal */}
       {showOfflineModal && (
