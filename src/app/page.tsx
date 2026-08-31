@@ -225,11 +225,14 @@ function YourFocusCard({ elapsedSeconds, isActive, duration, setDuration, onStar
   );
 }
 
-function TodayProgressCard({ elapsedSeconds }: any) {
-  const dailyGoalSecs = 6 * 3600;
+function TodayProgressCard({ elapsedSeconds, goalHours, onEdit }: any) {
+  const dailyGoalSecs = goalHours * 3600;
   return (
     <div className="mobile-today-card" style={{ position: 'absolute', bottom: '40px', left: '40px', zIndex: 40, padding: '16px 20px', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '8px', width: '260px', background: 'rgba(15, 10, 5, 0.45)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', border: '1px solid rgba(255, 255, 255, 0.08)', boxShadow: '0 10px 30px rgba(0,0,0,0.3)' }}>
-      <span style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '2px', color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>Your Focus Today</span>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <span style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '2px', color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>Your Focus Today</span>
+        <button onClick={onEdit} style={{ background: 'none', border: 'none', color: '#d4a373', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}>✏️ {goalHours}h Goal</button>
+      </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '4px' }}>
         <div style={{ flex: 1, background: 'rgba(0,0,0,0.6)', height: '6px', borderRadius: '6px', overflow: 'hidden' }}>
           <div style={{ background: 'linear-gradient(90deg, #d4a373, #faedcd)', height: '100%', width: `${Math.min(100, (elapsedSeconds / dailyGoalSecs) * 100)}%`, borderRadius: '6px', transition: 'width 1s ease' }}></div>
@@ -240,8 +243,8 @@ function TodayProgressCard({ elapsedSeconds }: any) {
   );
 }
 
-function WeeklyProgressCard({ totalWeekSeconds }: any) {
-  const weeklyGoalSecs = 42 * 3600;
+function WeeklyProgressCard({ totalWeekSeconds, goalHours }: any) {
+  const weeklyGoalSecs = goalHours * 7 * 3600;
   return (
     <div className="mobile-weekly-card" style={{ position: 'absolute', bottom: '40px', right: '40px', zIndex: 40, padding: '16px 20px', borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '8px', width: '260px', background: 'rgba(15, 10, 5, 0.45)', backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)', border: '1px solid rgba(255, 255, 255, 0.08)', boxShadow: '0 10px 30px rgba(0,0,0,0.3)' }}>
       <span style={{ fontSize: '11px', textTransform: 'uppercase', letterSpacing: '2px', color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>Your Focus This Week</span>
@@ -280,9 +283,9 @@ function CharacterCard({ char, onClick }: { char: any, onClick: () => void }) {
 }
 
 const SHOP_ITEMS_DEF = [
-  { id: 'coffee',     label: '☕ Specialty Coffee',           cost: 18,  bondXP: 20, description: 'Reduces distraction chance for 24h.' },
-  { id: 'notes',      label: '📚 Premium Notes',              cost: 30,  bondXP: 35, description: 'Adds +1h to their daily study limit.' },
-  { id: 'headphones', label: '🎧 Noise-Cancelling Headphones', cost: 72, bondXP: 80, description: 'Makes them immune to distraction today.' },
+  { id: 'coffee',     label: '☕ Specialty Coffee',           cost: 18,  bondXP: 1, description: 'Reduces distraction chance for 24h.' },
+  { id: 'notes',      label: '📚 Premium Notes',              cost: 30,  bondXP: 1, description: 'Adds +1h to their daily study limit.' },
+  { id: 'headphones', label: '🎧 Noise-Cancelling Headphones', cost: 72, bondXP: 1, description: 'Makes them immune to distraction today.' },
 ];
 
 function ProfileModal({ bot, onClose, onThrowPaperBall, userCoins, onBuyItem }: { bot: any, onClose: () => void, onThrowPaperBall: (botId: string) => void, userCoins: number, onBuyItem: (botId: string, itemId: string) => void }) {
@@ -321,13 +324,13 @@ function ProfileModal({ bot, onClose, onThrowPaperBall, userCoins, onBuyItem }: 
 
   return (
     <div onClick={onClose} style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60 }}>
-      <div className="mobile-modal-container" onClick={e => e.stopPropagation()} style={{ width: '800px', maxWidth: '95vw', minHeight: '500px', background: 'rgba(20, 15, 10, 0.65)', backdropFilter: 'blur(25px)', border: '1px solid rgba(212, 163, 115, 0.3)', borderRadius: '24px', boxShadow: '0 25px 60px rgba(0,0,0,0.8)', display: 'flex', gap: '30px', padding: '30px', position: 'relative' }}>
+      <div className="mobile-modal-container" onClick={e => e.stopPropagation()} style={{ width: '800px', maxWidth: '95vw', maxHeight: '90vh', background: 'rgba(20, 15, 10, 0.65)', backdropFilter: 'blur(25px)', border: '1px solid rgba(212, 163, 115, 0.3)', borderRadius: '24px', boxShadow: '0 25px 60px rgba(0,0,0,0.8)', display: 'flex', gap: '30px', padding: '30px', position: 'relative', overflow: 'hidden' }}>
         <button onClick={onClose} style={{ position: 'absolute', top: '20px', right: '20px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', width: '36px', height: '36px', borderRadius: '50%', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '16px', transition: 'background 0.2s', zIndex: 100 }} onMouseOver={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.15)'} onMouseOut={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}>✕</button>
         
         {/* Left Side: Avatar & Stats */}
-        <div className="mobile-modal-left" style={{ width: '280px', display: 'flex', flexDirection: 'column', gap: '16px', paddingRight: '20px', borderRight: '1px solid rgba(255,255,255,0.1)' }}>
-          <div style={{ width: '100%', height: '340px', position: 'relative', background: 'rgba(0,0,0,0.2)', borderRadius: '16px', overflow: 'hidden' }}>
-             {/* If offline, show a placeholder or just faded image */}
+        <div className="mobile-modal-left" style={{ width: '260px', minWidth: '260px', display: 'flex', flexDirection: 'column', gap: '12px', paddingRight: '20px', borderRight: '1px solid rgba(255,255,255,0.1)' }}>
+          {/* Image — full size */}
+          <div style={{ width: '100%', height: '340px', flexShrink: 0, position: 'relative', background: 'rgba(0,0,0,0.2)', borderRadius: '16px', overflow: 'hidden' }}>
              <div style={{ width: '100%', height: '100%', position: 'relative', opacity: isOffline ? 0.2 : 1, filter: isOffline ? 'grayscale(100%)' : 'none' }}>
                 <Image src={bot.src} alt={bot.name} fill style={{ objectFit: 'contain', objectPosition: 'center center' }} />
              </div>
@@ -338,7 +341,10 @@ function ProfileModal({ bot, onClose, onThrowPaperBall, userCoins, onBuyItem }: 
              )}
           </div>
           
+          {/* Stats — vertical list */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '10px 0' }}>
+
+             {/* Today's Focus Time */}
              <div>
                <span style={{ display: 'block', fontSize: '10px', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', letterSpacing: '1px', marginBottom: '4px', fontWeight: 600 }}>Today's Focus Time</span>
                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -350,6 +356,8 @@ function ProfileModal({ bot, onClose, onThrowPaperBall, userCoins, onBuyItem }: 
                  </span>
                </div>
              </div>
+
+             {/* This Week */}
              <div>
                <span style={{ display: 'block', fontSize: '10px', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', letterSpacing: '1px', marginBottom: '4px', fontWeight: 600 }}>This Week</span>
                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
@@ -361,11 +369,31 @@ function ProfileModal({ bot, onClose, onThrowPaperBall, userCoins, onBuyItem }: 
                  </span>
                </div>
              </div>
+
+             {/* Bond Level (Red bar) */}
+             <div>
+               <span style={{ display: 'block', fontSize: '10px', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', letterSpacing: '1px', marginBottom: '4px', fontWeight: 600 }}>Bond ❤️ Lv.{bot.bondLevel || 1}</span>
+               <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                 <div style={{ flex: 1, background: 'rgba(0,0,0,0.6)', height: '8px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)', overflow: 'hidden' }}>
+                   <div style={{ background: 'linear-gradient(90deg, #c0392b, #ff6b6b)', height: '100%', width: `${Math.min(100, ((bot.bondXP || 0) / 10000) * 100)}%`, borderRadius: '8px', transition: 'width 1s ease' }}></div>
+                 </div>
+                 <span style={{ fontSize: '12px', color: '#ff6b6b', width: '70px', textAlign: 'right', fontWeight: 500 }}>
+                   {bot.bondXP || 0} / 10k
+                 </span>
+               </div>
+             </div>
+
+             {/* Wallet */}
+             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(0,0,0,0.3)', borderRadius: '10px', padding: '8px 12px', border: '1px solid rgba(255,255,255,0.05)', marginTop: '4px' }}>
+               <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', letterSpacing: '1px', fontWeight: 600 }}>{bot.name}'s Wallet</span>
+               <span style={{ fontSize: '14px', color: '#faedcd', fontWeight: 700 }}>🪙 {Math.floor(bot.coins || 0)}</span>
+             </div>
+
           </div>
         </div>
 
         {/* Right Side: Info & Chat */}
-        <div className="mobile-modal-right" style={{ flex: 1, display: 'flex', flexDirection: 'column', color: '#fff8e7', paddingTop: '10px' }}>
+        <div className="mobile-modal-right" style={{ flex: 1, display: 'flex', flexDirection: 'column', color: '#fff8e7', paddingTop: '10px', overflowY: 'auto', minWidth: 0 }}>
            <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '6px', flexWrap: 'wrap' }}>
              <h2 style={{ fontSize: '32px', fontWeight: 'bold', margin: 0, letterSpacing: '0.5px' }}>{bot.name}</h2>
              <span style={{ fontSize: '12px', padding: '4px 12px', background: 'rgba(0,0,0,0.5)', borderRadius: '20px', border: `1px solid ${moodObj.color}40`, color: moodObj.color, fontWeight: 600 }}>
@@ -430,9 +458,9 @@ function ProfileModal({ bot, onClose, onThrowPaperBall, userCoins, onBuyItem }: 
                    ))
                  )}
                </div>
-               <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.05)', opacity: isOffline ? 0.5 : 1, pointerEvents: isOffline ? 'none' : 'auto' }}>
+               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', paddingTop: '8px', borderTop: '1px solid rgba(255,255,255,0.05)', opacity: isOffline ? 0.5 : 1, pointerEvents: isOffline ? 'none' : 'auto' }}>
                  {PREDEFINED_PROMPTS.map(p => (
-                   <button key={p.id} onClick={() => handlePromptClick(p.id, p.label)} style={{ whiteSpace: 'nowrap', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '8px 14px', borderRadius: '20px', color: '#ccc', fontSize: '12px', cursor: 'pointer', transition: 'all 0.2s' }} onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = '#fff'; }} onMouseOut={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.color = '#ccc'; }}>
+                   <button key={p.id} onClick={() => handlePromptClick(p.id, p.label)} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '8px 14px', borderRadius: '12px', color: '#ccc', fontSize: '12px', cursor: 'pointer', transition: 'all 0.2s', textAlign: 'center' }} onMouseOver={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.1)'; e.currentTarget.style.color = '#fff'; }} onMouseOut={(e) => { e.currentTarget.style.background = 'rgba(255,255,255,0.05)'; e.currentTarget.style.color = '#ccc'; }}>
                      {p.label}
                    </button>
                  ))}
@@ -447,7 +475,6 @@ function ProfileModal({ bot, onClose, onThrowPaperBall, userCoins, onBuyItem }: 
                  <span style={{ fontSize: '11px', textTransform: 'uppercase', color: 'rgba(255,255,255,0.4)', letterSpacing: '1px', fontWeight: 600 }}>Gift Shop for {bot.name}</span>
                  <span style={{ fontSize: '13px', color: '#faedcd', fontWeight: 700 }}>🪙 {userCoins} coins</span>
                </div>
-               <div style={{ fontSize: '11px', color: '#d4a373' }}>Bond Level ❤️ {bot.bondLevel || 1} &nbsp;·&nbsp; {bot.bondXP || 0} XP</div>
                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                  {SHOP_ITEMS_DEF.map(item => {
                    const canAfford = userCoins >= item.cost;
@@ -493,6 +520,10 @@ export default function StudyRoom() {
   const [showOfflineModal, setShowOfflineModal] = useState(false);
   const [offlineInputMins, setOfflineInputMins] = useState(60);
 
+  const [userDailyGoal, setUserDailyGoal] = useState(6);
+  const [showGoalModal, setShowGoalModal] = useState(false);
+  const [goalAchievedToday, setGoalAchievedToday] = useState(false);
+
   const userTimerRef = useRef<NodeJS.Timeout | null>(null);
   const botSimRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -501,6 +532,18 @@ export default function StudyRoom() {
     const newElapsed = elapsedSeconds + additionalSeconds;
     setElapsedSeconds(newElapsed);
     localStorage.setItem('lantern_user_timer_v3', newElapsed.toString());
+
+    // Also calculate coins earned for this offline time (1 coin per 10 min = per 600s)
+    const coinsEarned = Math.floor(additionalSeconds / 600);
+    if (coinsEarned > 0) {
+      setUserCoins(prev => {
+        const newCoins = prev + coinsEarned;
+        localStorage.setItem('lantern_user_coins_v1', newCoins.toString());
+        setActivityFeed(feed => [`🪙 You earned ${coinsEarned} coin${coinsEarned > 1 ? 's' : ''} for offline study!`, ...feed.slice(0, 9)]);
+        return newCoins;
+      });
+    }
+
     setShowOfflineModal(false);
   };
 
@@ -630,6 +673,10 @@ export default function StudyRoom() {
     setUserWeeklyTotal(parsedUserWeekly);
     localStorage.setItem('lantern_user_weekly_v3', parsedUserWeekly.toString());
 
+    // Load user daily goal
+    const savedGoal = parseInt(localStorage.getItem('lantern_user_daily_goal_v1') || '6', 10);
+    setUserDailyGoal(savedGoal);
+
     // Load user coins
     const savedCoins = parseInt(localStorage.getItem('lantern_user_coins_v1') || '0', 10);
     setUserCoins(savedCoins);
@@ -664,8 +711,8 @@ export default function StudyRoom() {
         const newBots = prevBots.map((b: any) => {
           if (b.id !== botId) return b;
           let updated = { ...b, bondXP: (b.bondXP || 0) + item.bondXP };
-          // Calculate bond level (every 100 XP = +1 level, max 5)
-          updated.bondLevel = Math.min(5, 1 + Math.floor(updated.bondXP / 100));
+          // Bond level: every 2000 XP = +1 level, max level 5 (10,000 XP total)
+          updated.bondLevel = Math.min(5, 1 + Math.floor(updated.bondXP / 2000));
           if (itemId === 'coffee') {
             updated.distractImmune = Date.now() + 86400000; // 24h immunity
           } else if (itemId === 'notes') {
@@ -695,6 +742,19 @@ export default function StudyRoom() {
         setElapsedSeconds(prev => {
           const newVal = prev + 1;
           localStorage.setItem('lantern_user_timer_v3', newVal.toString());
+          
+          // Goal achievement check
+          const goalSecs = userDailyGoal * 3600;
+          if (newVal === goalSecs && !goalAchievedToday) {
+            setGoalAchievedToday(true);
+            setUserCoins(c => {
+              const nc = c + 50;
+              localStorage.setItem('lantern_user_coins_v1', nc.toString());
+              setActivityFeed(feed => [`🏆 Goal Achieved! You earned a 50 Coin bonus!`, ...feed.slice(0, 9)]);
+              return nc;
+            });
+          }
+
           // Earn 1 coin every 600 seconds (10 min) of focus
           if (newVal % 600 === 0) {
             setUserCoins(c => {
@@ -715,7 +775,7 @@ export default function StudyRoom() {
     return () => {
       if (userTimerRef.current) clearInterval(userTimerRef.current);
     };
-  }, [isActive]);
+  }, [isActive, userDailyGoal, goalAchievedToday]);
 
   const handleStart = () => setIsActive(true);
   const handleEnd = () => setIsActive(false);
@@ -984,22 +1044,7 @@ export default function StudyRoom() {
               <LiveClock />
             </div>
             <div 
-              onClick={() => {
-                setBots(prev => {
-                  const newBots = [...prev];
-                  const focusedBots = newBots.filter(b => b.status === 'focused' || b.status === 'break');
-                  if(focusedBots.length > 0) {
-                    const randomBot = focusedBots[Math.floor(Math.random() * focusedBots.length)];
-                    randomBot.status = 'distracted';
-                    randomBot.statusText = 'Scrolling Instagram 📱';
-                  }
-                  return newBots;
-                });
-              }}
-              style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(20px)', padding: '10px 20px', borderRadius: '30px', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 10px 30px rgba(0,0,0,0.3)', cursor: 'pointer', transition: 'background 0.2s' }}
-              onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
-              onMouseOut={e => e.currentTarget.style.background = 'rgba(0,0,0,0.4)'}
-              title="Cheat: Click to distract a random bot"
+              style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(0,0,0,0.4)', backdropFilter: 'blur(20px)', padding: '10px 20px', borderRadius: '30px', border: '1px solid rgba(255,255,255,0.1)', boxShadow: '0 10px 30px rgba(0,0,0,0.3)' }}
             >
               <div style={{ width: '28px', height: '28px', background: 'linear-gradient(to top right, #d4a373, #faedcd)', borderRadius: '50%', boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.2)' }}></div>
               <span style={{ fontSize: '14px', fontWeight: 500, color: 'rgba(255,255,255,0.9)' }}>Vikram 👑</span>
@@ -1010,8 +1055,8 @@ export default function StudyRoom() {
 
         <YourFocusCard elapsedSeconds={elapsedSeconds} isActive={isActive} duration={duration} setDuration={setDuration} onStart={handleStart} onEnd={handleEnd} onAddOffline={() => setShowOfflineModal(true)} />
         
-        <TodayProgressCard elapsedSeconds={elapsedSeconds} />
-        <WeeklyProgressCard totalWeekSeconds={userWeeklyTotal + elapsedSeconds} />
+        <TodayProgressCard elapsedSeconds={elapsedSeconds} goalHours={userDailyGoal} onEdit={() => setShowGoalModal(true)} />
+        <WeeklyProgressCard totalWeekSeconds={userWeeklyTotal + elapsedSeconds} goalHours={userDailyGoal} />
       </div>
 
       {bots.map((bot) => (
@@ -1071,6 +1116,57 @@ export default function StudyRoom() {
                 style={{ flex: 1, padding: '14px', borderRadius: '12px', background: 'linear-gradient(135deg, #d4a373, #a37c54)', border: 'none', color: '#fff', fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 15px rgba(212,163,115,0.3)' }}
               >
                 Add Time
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Goal Setting Modal */}
+      {showGoalModal && (
+        <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
+          <div style={{ width: '400px', background: 'rgba(20, 15, 10, 0.9)', border: '1px solid rgba(212, 163, 115, 0.4)', borderRadius: '24px', padding: '32px', display: 'flex', flexDirection: 'column', gap: '20px', boxShadow: '0 25px 50px rgba(0,0,0,0.5)' }}>
+            <h2 style={{ fontSize: '24px', color: '#fff8e7', margin: 0 }}>Set Daily Goal 🎯</h2>
+            <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '14px', lineHeight: '1.5', margin: 0 }}>
+              How many hours do you want to focus today? Set a limit manually or ask your bot friends for a suggestion.
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <label style={{ color: '#d4a373', fontSize: '12px', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '1px' }}>Hours (Min 4)</label>
+              <input 
+                type="number" 
+                value={userDailyGoal} 
+                onChange={e => setUserDailyGoal(Math.max(4, Number(e.target.value)))} 
+                min={4} 
+                style={{ width: '100%', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', padding: '12px 16px', borderRadius: '12px', fontSize: '18px', outline: 'none' }}
+              />
+            </div>
+            
+            <button 
+              onClick={() => {
+                // Randomly pick 3 bots to "discuss"
+                const shuffled = [...INITIAL_BOTS].sort(() => 0.5 - Math.random());
+                const selected = shuffled.slice(0, 3);
+                const avg = Math.round(selected.reduce((acc, b) => acc + b.dailyLimit, 0) / 3);
+                const finalGoal = Math.max(4, avg);
+                setUserDailyGoal(finalGoal);
+                setActivityFeed(feed => [`🎲 ${selected[0].name}, ${selected[1].name} & ${selected[2].name} suggested a ${finalGoal}h goal!`, ...feed.slice(0, 9)]);
+              }}
+              style={{ padding: '12px', borderRadius: '12px', background: 'rgba(255,255,255,0.1)', border: '1px dashed rgba(255,255,255,0.3)', color: '#faedcd', fontWeight: 600, cursor: 'pointer', transition: 'background 0.2s', marginTop: '10px' }}
+              onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.15)'}
+              onMouseOut={e => e.currentTarget.style.background = 'rgba(255,255,255,0.1)'}
+            >
+              🎲 Ask Friends to Suggest
+            </button>
+
+            <div style={{ display: 'flex', gap: '12px', marginTop: '10px' }}>
+              <button 
+                onClick={() => {
+                  localStorage.setItem('lantern_user_daily_goal_v1', userDailyGoal.toString());
+                  setShowGoalModal(false);
+                }}
+                style={{ flex: 1, padding: '14px', borderRadius: '12px', background: 'linear-gradient(135deg, #d4a373, #a37c54)', border: 'none', color: '#fff', fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 15px rgba(212,163,115,0.3)' }}
+              >
+                Save Goal
               </button>
             </div>
           </div>
