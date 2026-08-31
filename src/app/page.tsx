@@ -77,7 +77,54 @@ const BOT_SUBJECTS: Record<string, string[]> = {
   rohan: ["Algorithms", "Data Structures", "System Design", "Coding"]
 };
 
-// ── Helpers ──
+// 🌟 Helpers 🌟
+function getBotBusyStatus(botId: string, dateObj: Date) {
+  const day = dateObj.getDay(); // 0 = Sunday, 1 = Monday...
+  const hour = dateObj.getHours();
+  const isWeekend = day === 0 || day === 6;
+
+  // Basic sleep schedules
+  if (BOT_PERSONAS[botId].energyType === 'Early Bird' && (hour >= 23 || hour < 5)) return 'Sleeping 😴';
+  if (BOT_PERSONAS[botId].energyType === 'Night Owl' && (hour >= 4 && hour < 11)) return 'Sleeping 😴';
+  if (BOT_PERSONAS[botId].energyType === 'Balanced' && (hour >= 1 || hour < 8)) return 'Sleeping 😴';
+
+  if (!isWeekend) {
+    if (botId === 'rohan' && hour >= 9 && hour < 17) return 'At Work 🏢';
+    if (botId === 'isha' && hour >= 10 && hour < 15) return 'At College 🎓';
+    if (botId === 'diya' && hour >= 8 && hour < 14) return 'At College 🎓';
+    if (botId === 'aarav' && hour >= 16 && hour < 19) return 'At Coaching 📝';
+  } else {
+    if (botId === 'meera' && hour >= 10 && hour < 12) return 'Doing Chores 🧹';
+    if (botId === 'kabir' && hour >= 14 && hour < 18) return 'Playing Cricket 🏏';
+  }
+
+  // Common meals
+  if (hour === 13) return 'Having Lunch 🍱';
+  if (hour === 20) return 'Having Dinner 🍽️';
+
+  return null;
+}
+
+function simulateOfflineStudy(bot: any, lastActiveMs: number, nowMs: number) {
+  let simulatedHours = 0;
+  let currentMs = lastActiveMs;
+  const chunkMs = 5 * 60 * 1000; // 5 min chunks
+  
+  while (currentMs < nowMs) {
+    const chunkEnd = Math.min(currentMs + chunkMs, nowMs);
+    const chunkDurationHours = (chunkEnd - currentMs) / (1000 * 3600);
+    
+    // Check if bot was busy during this 5-min chunk
+    const busyStatus = getBotBusyStatus(bot.id, new Date(currentMs));
+    if (!busyStatus) {
+      simulatedHours += chunkDurationHours * bot.focusProb;
+    }
+    
+    currentMs = chunkEnd;
+  }
+  return simulatedHours;
+}
+
 function getMondayString() {
   const d = new Date();
   const day = d.getDay();
@@ -115,7 +162,7 @@ function LiveClock() {
   );
 }
 
-function YourFocusCard({ elapsedSeconds, isActive, duration, setDuration, onStart, onEnd }: any) {
+function YourFocusCard({ elapsedSeconds, isActive, duration, setDuration, onStart, onEnd, onAddOffline }: any) {
   return (
     <div className="mobile-timer-card"
       style={{
@@ -131,6 +178,15 @@ function YourFocusCard({ elapsedSeconds, isActive, duration, setDuration, onStar
           <span style={{ fontSize: '32px', fontWeight: 300, color: '#fff8e7', letterSpacing: '-0.5px' }}>
             {formatTimeSecs(elapsedSeconds) + (elapsedSeconds % 60 ? ` ${elapsedSeconds % 60}s` : ' 0s')}
           </span>
+          {!isActive && onAddOffline && (
+            <button 
+              onClick={onAddOffline}
+              style={{ background: 'transparent', border: 'none', color: 'rgba(255,255,255,0.3)', cursor: 'pointer', fontSize: '20px', marginLeft: 'auto', padding: '0 4px', transition: 'color 0.2s' }}
+              onMouseOver={e => e.currentTarget.style.color = 'rgba(255,255,255,0.8)'}
+              onMouseOut={e => e.currentTarget.style.color = 'rgba(255,255,255,0.3)'}
+              title="Add Offline Study Time"
+            >+</button>
+          )}
         </div>
         <p style={{ color: '#d4a373', fontSize: '13px', fontStyle: 'italic', fontWeight: 500, margin: '6px 0 0 0', opacity: 0.9 }}>
           {isActive ? "Deep in focus..." : "Ready to focus?"}
@@ -217,7 +273,7 @@ function CharacterCard({ char, onClick }: { char: any, onClick: () => void }) {
   );
 }
 
-function ProfileModal({ bot, onClose }: { bot: any, onClose: () => void }) {
+function ProfileModal({ bot, onClose, onThrowPaperBall }: { bot: any, onClose: () => void, onThrowPaperBall: (botId: string) => void }) {
   const [chatHistory, setChatHistory] = useState<{sender: 'user' | 'bot', text: string}[]>([]);
   
   useEffect(() => {
@@ -227,8 +283,9 @@ function ProfileModal({ bot, onClose }: { bot: any, onClose: () => void }) {
   if (!bot) return null;
   const totalThisWeek = bot.weeklyTotal + bot.studyHoursToday;
   const persona = BOT_PERSONAS[bot.id];
-  const moodObj = calculateBotMood(bot.id, bot.studyHoursToday, bot.dailyLimit, bot.status === 'break' || bot.status === 'offline');
+  const moodObj = calculateBotMood(bot.id, bot.studyHoursToday, bot.dailyLimit, bot.status === 'break' || bot.status === 'distracted' || bot.status === 'offline');
   const isOffline = bot.status === 'offline';
+  const isDistracted = bot.status === 'distracted';
 
   const handlePromptClick = (promptId: string, label: string) => {
     setChatHistory(prev => [...prev, { sender: 'user', text: label }]);
@@ -236,6 +293,10 @@ function ProfileModal({ bot, onClose }: { bot: any, onClose: () => void }) {
     setTimeout(() => {
        if (isOffline) {
           setChatHistory(prev => [...prev, { sender: 'bot', text: `(Auto-Reply) I'm currently away! ${bot.statusText}` }]);
+          return;
+       }
+       if (isDistracted) {
+          setChatHistory(prev => [...prev, { sender: 'bot', text: `(Distracted) Huh? What? I'm busy right now...` }]);
           return;
        }
        const subjectMatch = bot.statusText.match(/\(([^)]+)\)/);
@@ -292,11 +353,32 @@ function ProfileModal({ bot, onClose }: { bot: any, onClose: () => void }) {
 
         {/* Right Side: Info & Chat */}
         <div className="mobile-modal-right" style={{ flex: 1, display: 'flex', flexDirection: 'column', color: '#fff8e7', paddingTop: '10px' }}>
-           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '6px' }}>
+           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '6px', flexWrap: 'wrap' }}>
              <h2 style={{ fontSize: '32px', fontWeight: 'bold', margin: 0, letterSpacing: '0.5px' }}>{bot.name}</h2>
              <span style={{ fontSize: '12px', padding: '4px 12px', background: 'rgba(0,0,0,0.5)', borderRadius: '20px', border: `1px solid ${moodObj.color}40`, color: moodObj.color, fontWeight: 600 }}>
                Mood: {isOffline ? 'Away' : moodObj.mood}
              </span>
+             {isDistracted && (
+               <button 
+                 onClick={() => onThrowPaperBall(bot.id)}
+                 style={{ 
+                   marginLeft: 'auto', 
+                   background: '#ff5c5c', 
+                   border: 'none', 
+                   borderRadius: '20px', 
+                   padding: '6px 14px', 
+                   color: '#fff', 
+                   fontWeight: 'bold', 
+                   cursor: 'pointer',
+                   boxShadow: '0 4px 12px rgba(255,92,92,0.4)',
+                   transition: 'transform 0.2s'
+                 }}
+                 onMouseOver={e => e.currentTarget.style.transform = 'scale(1.05)'}
+                 onMouseOut={e => e.currentTarget.style.transform = 'scale(1)'}
+               >
+                 Throw Paper Ball 🧻
+               </button>
+             )}
            </div>
            
            <p style={{ fontSize: '14px', color: '#d4a373', fontStyle: 'italic', marginBottom: '16px', lineHeight: '1.5' }}>{bot.about}</p>
@@ -363,8 +445,28 @@ export default function StudyRoom() {
   const [isMuted, setIsMuted] = useState(false);
   const [isPowerSave, setIsPowerSave] = useState(false);
 
+  const [showOfflineModal, setShowOfflineModal] = useState(false);
+  const [offlineInputMins, setOfflineInputMins] = useState(60);
+
   const userTimerRef = useRef<NodeJS.Timeout | null>(null);
   const botSimRef = useRef<NodeJS.Timeout | null>(null);
+
+  const handleAddOfflineSubmit = () => {
+    const additionalSeconds = offlineInputMins * 60;
+    const newElapsed = elapsedSeconds + additionalSeconds;
+    setElapsedSeconds(newElapsed);
+    localStorage.setItem('lantern_user_timer_v3', newElapsed.toString());
+    setShowOfflineModal(false);
+  };
+
+  const handleThrowPaperBall = (botId: string) => {
+    setBots((prev: any) => prev.map((b: any) => {
+      if (b.id === botId) {
+        return { ...b, status: 'focused', statusText: 'Oops! Back to focus 📚' };
+      }
+      return b;
+    }));
+  };
 
   // 1. MOUNT & CALENDAR RESET LOGIC
   useEffect(() => {
@@ -416,14 +518,13 @@ export default function StudyRoom() {
        if (gapSeconds > 60) { // If away for more than 1 minute
           parsedBots = parsedBots.map(bot => {
              // Calculate how much they studied while you were gone
-             let offlineStudySeconds = gapSeconds * bot.focusProb;
-             
+             let offlineStudySeconds = simulateOfflineStudy(bot, lastActive, now);
+
              // If it's a new day, we only simulate today's portion (from midnight to now)
              // so they don't instantly hit their daily limit with yesterday's offline hours.
              if (isNewDay) {
                  const midnight = new Date().setHours(0,0,0,0);
-                 const todayGapSeconds = (now - midnight) / 1000;
-                 offlineStudySeconds = Math.max(0, todayGapSeconds) * bot.focusProb;
+                 offlineStudySeconds = simulateOfflineStudy(bot, midnight, now);
              }
 
              const offlineStudyHours = offlineStudySeconds / 3600;
@@ -558,12 +659,12 @@ export default function StudyRoom() {
           let newStatusText = bot.statusText;
           let newStudyHours = bot.studyHoursToday;
 
-          // 1. Check Offline Routine FIRST
-          const offlineCheck = checkOfflineStatus(bot.id, newStatus, newStatusText);
-          if (offlineCheck.isOffline) {
-            return { ...bot, status: 'offline', statusText: offlineCheck.reason };
-          } else if (newStatus === 'offline' && !offlineCheck.isOffline) {
-            // Waking up / returning
+          // 1. Check Busy/Offline Routine FIRST
+          const currentBusyStatus = getBotBusyStatus(bot.id, new Date());
+          if (currentBusyStatus) {
+            return { ...bot, status: 'offline', statusText: currentBusyStatus };
+          } else if (newStatus === 'offline' && !currentBusyStatus && bot.studyHoursToday < bot.dailyLimit) {
+            // Waking up / returning from a busy event
             newStatus = 'focused';
             newStatusText = 'Just returned';
           }
@@ -585,15 +686,30 @@ export default function StudyRoom() {
             const returnChancePerTick = (1 - bot.breakProb) * 0.01; // ~0.8% chance to return every 5s
             
             if (newStatus === 'focused' && roll < breakChancePerTick) {
-              newStatus = 'break';
-            } else if (newStatus === 'break' && roll < returnChancePerTick) {
-              newStatus = 'focused';
+              // 15% chance a break is actually them getting distracted
+              if (Math.random() < 0.15) {
+                newStatus = 'distracted';
+              } else {
+                newStatus = 'break';
+              }
+            } else if ((newStatus === 'break' || newStatus === 'distracted') && roll < returnChancePerTick) {
+              // If distracted, they have a lower chance of returning naturally
+              const modifier = newStatus === 'distracted' ? 0.4 : 1;
+              if (Math.random() < returnChancePerTick * modifier) {
+                newStatus = 'focused';
+              }
             }
             
             const isBreak = newStatus === 'break';
-            const moodObj = calculateBotMood(bot.id, newStudyHours, bot.dailyLimit, isBreak);
+            const isDistracted = newStatus === 'distracted';
+            const moodObj = calculateBotMood(bot.id, newStudyHours, bot.dailyLimit, isBreak || isDistracted);
             
-            if (isBreak) {
+            if (isDistracted) {
+              const distractions = ["Scrolling Instagram 📱", "Watching YouTube 🎬", "Playing Games 🎮", "Daydreaming 💭"];
+              if (bot.status !== 'distracted') {
+                newStatusText = distractions[Math.floor(Math.random() * distractions.length)];
+              }
+            } else if (isBreak) {
               newStatusText = moodObj.mood; 
             } else {
               if (moodObj.id === 'sleepy' || moodObj.id === 'fading') {
@@ -738,7 +854,7 @@ export default function StudyRoom() {
           </div>
         </div>
 
-        <YourFocusCard elapsedSeconds={elapsedSeconds} isActive={isActive} duration={duration} setDuration={setDuration} onStart={handleStart} onEnd={handleEnd} />
+        <YourFocusCard elapsedSeconds={elapsedSeconds} isActive={isActive} duration={duration} setDuration={setDuration} onStart={handleStart} onEnd={handleEnd} onAddOffline={() => setShowOfflineModal(true)} />
         
         <TodayProgressCard elapsedSeconds={elapsedSeconds} />
         <WeeklyProgressCard totalWeekSeconds={userWeeklyTotal + elapsedSeconds} />
@@ -756,7 +872,43 @@ export default function StudyRoom() {
 
       <div className="absolute inset-0 pointer-events-none" style={{ zIndex: 35, background: "radial-gradient(ellipse at center, transparent 40%, rgba(5,5,20,0.65) 100%)" }} />
 
-      <ProfileModal bot={selectedBot} onClose={() => setSelectedBot(null)} />
+      <ProfileModal bot={selectedBot} onClose={() => setSelectedBot(null)} onThrowPaperBall={handleThrowPaperBall} />
+
+      {/* Offline Study Modal */}
+      {showOfflineModal && (
+        <div style={{ position: 'fixed', top: 0, left: 0, width: '100vw', height: '100vh', backgroundColor: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(10px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100 }}>
+          <div style={{ width: '400px', background: 'rgba(20, 15, 10, 0.9)', border: '1px solid rgba(212, 163, 115, 0.4)', borderRadius: '24px', padding: '32px', display: 'flex', flexDirection: 'column', gap: '20px', boxShadow: '0 25px 50px rgba(0,0,0,0.5)' }}>
+            <h2 style={{ fontSize: '24px', color: '#fff8e7', margin: 0 }}>Add Offline Study</h2>
+            <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: '14px', lineHeight: '1.5', margin: 0 }}>
+              Did you study away from your desk? Log your minutes below and they will be added to your current progress.
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              <label style={{ color: '#d4a373', fontSize: '12px', textTransform: 'uppercase', fontWeight: 600, letterSpacing: '1px' }}>Minutes Studied</label>
+              <input 
+                type="number" 
+                value={offlineInputMins} 
+                onChange={e => setOfflineInputMins(Number(e.target.value))} 
+                min={1} 
+                style={{ width: '100%', background: 'rgba(0,0,0,0.5)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', padding: '12px 16px', borderRadius: '12px', fontSize: '18px', outline: 'none' }}
+              />
+            </div>
+            <div style={{ display: 'flex', gap: '12px', marginTop: '10px' }}>
+              <button 
+                onClick={() => setShowOfflineModal(false)}
+                style={{ flex: 1, padding: '14px', borderRadius: '12px', background: 'rgba(255,255,255,0.05)', border: 'none', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button 
+                onClick={handleAddOfflineSubmit}
+                style={{ flex: 1, padding: '14px', borderRadius: '12px', background: 'linear-gradient(135deg, #d4a373, #a37c54)', border: 'none', color: '#fff', fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 15px rgba(212,163,115,0.3)' }}
+              >
+                Add Time
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
     </>
   );
