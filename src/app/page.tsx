@@ -141,8 +141,7 @@ function getMondayString() {
 function formatTimeSecs(secs: number) {
   const h = Math.floor(secs / 3600);
   const m = Math.floor((secs % 3600) / 60);
-  if (h > 0) return `${h}h ${m}m`;
-  return `${m}m`;
+  return `${h}h ${m}m`;
 }
 
 function formatBotTime(decimalHours: number) {
@@ -237,7 +236,7 @@ function TodayProgressCard({ elapsedSeconds, goalHours, onEdit }: any) {
         <div style={{ flex: 1, background: 'rgba(0,0,0,0.6)', height: '6px', borderRadius: '6px', overflow: 'hidden' }}>
           <div style={{ background: 'linear-gradient(90deg, #d4a373, #faedcd)', height: '100%', width: `${Math.min(100, (elapsedSeconds / dailyGoalSecs) * 100)}%`, borderRadius: '6px', transition: 'width 1s ease' }}></div>
         </div>
-        <span style={{ fontSize: '13px', color: '#fff8e7', fontWeight: 600, width: '50px', textAlign: 'right' }}>{formatTimeSecs(elapsedSeconds)}</span>
+        <span style={{ fontSize: '12px', color: '#ccc', width: '90px', textAlign: 'right', fontWeight: 500 }}>{formatTimeSecs(elapsedSeconds)} / {goalHours}h</span>
       </div>
     </div>
   );
@@ -252,7 +251,7 @@ function WeeklyProgressCard({ totalWeekSeconds, goalHours }: any) {
         <div style={{ flex: 1, background: 'rgba(0,0,0,0.6)', height: '6px', borderRadius: '6px', overflow: 'hidden' }}>
           <div style={{ background: 'linear-gradient(90deg, #a37c54, #d4a373)', height: '100%', width: `${Math.min(100, (totalWeekSeconds / weeklyGoalSecs) * 100)}%`, borderRadius: '6px', transition: 'width 1s ease' }}></div>
         </div>
-        <span style={{ fontSize: '13px', color: '#fff8e7', fontWeight: 600, width: '50px', textAlign: 'right' }}>{formatTimeSecs(totalWeekSeconds)}</span>
+        <span style={{ fontSize: '12px', color: '#ccc', width: '90px', textAlign: 'right', fontWeight: 500 }}>{formatTimeSecs(totalWeekSeconds)} / {goalHours * 7}h</span>
       </div>
     </div>
   );
@@ -658,6 +657,44 @@ export default function StudyRoom() {
     let parsedUserWeekly = parseInt(localStorage.getItem('lantern_user_weekly_v3') || '0', 10);
     const savedTimer = localStorage.getItem('lantern_user_timer_v3');
     
+    // Load user daily goal for checks
+    const savedGoal = parseInt(localStorage.getItem('lantern_user_daily_goal_v1') || '6', 10);
+    setUserDailyGoal(savedGoal);
+
+    // BOND PENALTY LOGIC
+    let penaltyApplied = false;
+    let penaltyMessage = '';
+    
+    // 1. Daily Goal Failure Penalty (-5 XP)
+    if (isNewDay && savedTimer) {
+      const elapsedYesterday = parseInt(savedTimer, 10);
+      const goalSecs = savedGoal * 3600;
+      if (elapsedYesterday < goalSecs) {
+        parsedBots = parsedBots.map(b => ({ ...b, bondXP: Math.max(0, (b.bondXP || 0) - 5) }));
+        penaltyApplied = true;
+        penaltyMessage = '📉 You missed your goal yesterday! Bots are disappointed (-5 Bond XP).';
+      }
+    }
+    
+    // 2. Ghosting Penalty (> 16 hours inactive) (-20 XP)
+    if (lastActiveStr) {
+      const lastActive = parseInt(lastActiveStr, 10);
+      const gapSeconds = (Date.now() - lastActive) / 1000;
+      if (gapSeconds > 16 * 3600) {
+        parsedBots = parsedBots.map(b => ({ ...b, bondXP: Math.max(0, (b.bondXP || 0) - 20) }));
+        penaltyApplied = true;
+        // Overwrite message if ghosted (it's worse)
+        penaltyMessage = '👻 You ghosted the app for over 16 hours! Bots felt ignored (-20 Bond XP).';
+      }
+    }
+
+    if (penaltyApplied) {
+      setBots(parsedBots);
+      localStorage.setItem('lantern_bots_v3', JSON.stringify(parsedBots));
+      // Delay feed update slightly so it shows on UI
+      setTimeout(() => setActivityFeed(feed => [penaltyMessage, ...feed.slice(0, 9)]), 500);
+    }
+    
     if (savedTimer && isNewDay) {
        parsedUserWeekly += parseInt(savedTimer, 10);
        setElapsedSeconds(0);
@@ -672,10 +709,6 @@ export default function StudyRoom() {
     
     setUserWeeklyTotal(parsedUserWeekly);
     localStorage.setItem('lantern_user_weekly_v3', parsedUserWeekly.toString());
-
-    // Load user daily goal
-    const savedGoal = parseInt(localStorage.getItem('lantern_user_daily_goal_v1') || '6', 10);
-    setUserDailyGoal(savedGoal);
 
     // Load user coins
     const savedCoins = parseInt(localStorage.getItem('lantern_user_coins_v1') || '0', 10);
@@ -1055,7 +1088,23 @@ export default function StudyRoom() {
 
         <YourFocusCard elapsedSeconds={elapsedSeconds} isActive={isActive} duration={duration} setDuration={setDuration} onStart={handleStart} onEnd={handleEnd} onAddOffline={() => setShowOfflineModal(true)} />
         
-        <TodayProgressCard elapsedSeconds={elapsedSeconds} goalHours={userDailyGoal} onEdit={() => setShowGoalModal(true)} />
+        <TodayProgressCard 
+          elapsedSeconds={elapsedSeconds} 
+          goalHours={userDailyGoal} 
+          onEdit={() => {
+            const currentWeek = new Date();
+            const day = currentWeek.getDay();
+            const diff = currentWeek.getDate() - day + (day === 0 ? -6 : 1);
+            const currentWeekStart = new Date(currentWeek.setDate(diff)).toDateString();
+            
+            const lastSetWeek = localStorage.getItem('lantern_goal_set_week_v1');
+            if (lastSetWeek === currentWeekStart) {
+              setActivityFeed(feed => [`🔒 You can only change your goal once a week!`, ...feed.slice(0, 9)]);
+            } else {
+              setShowGoalModal(true);
+            }
+          }} 
+        />
         <WeeklyProgressCard totalWeekSeconds={userWeeklyTotal + elapsedSeconds} goalHours={userDailyGoal} />
       </div>
 
@@ -1160,8 +1209,20 @@ export default function StudyRoom() {
 
             <div style={{ display: 'flex', gap: '12px', marginTop: '10px' }}>
               <button 
+                onClick={() => setShowGoalModal(false)}
+                style={{ flex: 1, padding: '14px', borderRadius: '12px', background: 'rgba(255,255,255,0.05)', border: 'none', color: '#fff', fontWeight: 600, cursor: 'pointer' }}
+              >
+                Cancel
+              </button>
+              <button 
                 onClick={() => {
+                  const currentWeek = new Date();
+                  const day = currentWeek.getDay();
+                  const diff = currentWeek.getDate() - day + (day === 0 ? -6 : 1);
+                  const weekStartString = new Date(currentWeek.setDate(diff)).toDateString();
+
                   localStorage.setItem('lantern_user_daily_goal_v1', userDailyGoal.toString());
+                  localStorage.setItem('lantern_goal_set_week_v1', weekStartString);
                   setShowGoalModal(false);
                 }}
                 style={{ flex: 1, padding: '14px', borderRadius: '12px', background: 'linear-gradient(135deg, #d4a373, #a37c54)', border: 'none', color: '#fff', fontWeight: 700, cursor: 'pointer', boxShadow: '0 4px 15px rgba(212,163,115,0.3)' }}
