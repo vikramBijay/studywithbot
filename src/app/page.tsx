@@ -514,6 +514,7 @@ export default function StudyRoom() {
   const [selectedBot, setSelectedBot] = useState<any>(null);
   const [isMuted, setIsMuted] = useState(false);
   const [isPowerSave, setIsPowerSave] = useState(false);
+  const [weatherMode, setWeatherMode] = useState<'normal' | 'rainy'>('normal');
   const [activityFeed, setActivityFeed] = useState<string[]>([]);
 
   const [showOfflineModal, setShowOfflineModal] = useState(false);
@@ -605,16 +606,16 @@ export default function StudyRoom() {
        if (gapSeconds > 60) { // If away for more than 1 minute
           parsedBots = parsedBots.map(bot => {
              // Calculate how much they studied while you were gone
-             let offlineStudySeconds = simulateOfflineStudy(bot, lastActive, now);
+             let offlineStudyHrs = simulateOfflineStudy(bot, lastActive, now);
 
              // If it's a new day, we only simulate today's portion (from midnight to now)
              // so they don't instantly hit their daily limit with yesterday's offline hours.
              if (isNewDay) {
                  const midnight = new Date().setHours(0,0,0,0);
-                 offlineStudySeconds = simulateOfflineStudy(bot, midnight, now);
+                 offlineStudyHrs = simulateOfflineStudy(bot, midnight, now);
              }
 
-             const offlineStudyHours = offlineStudySeconds / 3600;
+             const offlineStudyHours = offlineStudyHrs;
              let newStudyHours = (bot.studyHoursToday || 0) + offlineStudyHours;
              
              // Cap at daily limit
@@ -721,6 +722,33 @@ export default function StudyRoom() {
        setIsActive(false);
        localStorage.setItem('lantern_user_active_v3', 'false');
     }
+
+    // Weather Fetch Logic
+    const fetchWeather = async () => {
+      try {
+        const geoRes = await fetch('https://get.geojs.io/v1/ip/geo.json');
+        if (!geoRes.ok) return;
+        const geoData = await geoRes.json();
+        const { latitude, longitude } = geoData;
+        
+        if (latitude && longitude) {
+          const weatherRes = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current_weather=true`);
+          if (!weatherRes.ok) return;
+          const weatherData = await weatherRes.json();
+          const code = weatherData.current_weather.weathercode;
+          // WMO Rainy codes: Drizzle(51,53,55), Rain(61,63,65), Showers(80,81,82), Thunderstorm(95,96,99)
+          const rainyCodes = [51,53,55,61,63,65,80,81,82,95,96,99];
+          if (rainyCodes.includes(code)) {
+            setWeatherMode('rainy');
+            setActivityFeed(feed => [`🌧️ It's raining in your city! Rainy mode activated.`, ...feed.slice(0, 9)]);
+          }
+        }
+      } catch (err) {
+        console.error("Failed to fetch weather", err);
+      }
+    };
+    fetchWeather();
+
   }, []);
 
   // Gift handler: user buys an item for a bot
@@ -1053,10 +1081,10 @@ export default function StudyRoom() {
       `}</style>
       <div className="relative w-screen h-screen overflow-hidden bg-[#0a0a1a]">
         {isPowerSave ? (
-          <img src="/frame.png" alt="Background" className="absolute top-0 left-0 w-full h-full object-cover" style={{ zIndex: 0 }} />
+          <img src={weatherMode === 'rainy' ? "/rainy.png" : "/frame.png"} alt="Background" className="absolute top-0 left-0 w-full h-full object-cover" style={{ zIndex: 0 }} />
         ) : (
-          <video autoPlay loop muted={isMuted} playsInline className="absolute top-0 left-0 w-full h-full object-cover" style={{ zIndex: 0 }}>
-            <source src="/bg.mp4" type="video/mp4" />
+          <video key={weatherMode} autoPlay loop muted={isMuted} playsInline className="absolute top-0 left-0 w-full h-full object-cover" style={{ zIndex: 0 }}>
+            <source src={weatherMode === 'rainy' ? "/rainy.mp4" : "/bg.mp4"} type="video/mp4" />
           </video>
         )}
 
@@ -1067,6 +1095,9 @@ export default function StudyRoom() {
               <p style={{ fontSize: '15px', color: '#d4a373', marginTop: '4px', fontWeight: 500, letterSpacing: '0.5px', opacity: 0.9, margin: '4px 0 0 0' }}>Study Together, Grow Together</p>
             </div>
             <div className="mobile-header-controls" style={{ display: 'flex', alignItems: 'center', gap: '20px', pointerEvents: 'auto' }}>
+            <button onClick={() => setWeatherMode(prev => prev === 'normal' ? 'rainy' : 'normal')} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '48px', height: '48px', background: weatherMode === 'rainy' ? 'rgba(66, 135, 245, 0.4)' : 'rgba(0,0,0,0.4)', backdropFilter: 'blur(20px)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '50%', boxShadow: '0 10px 30px rgba(0,0,0,0.3)', cursor: 'pointer', transition: 'background 0.2s' }} onMouseOver={(e) => e.currentTarget.style.background = weatherMode === 'rainy' ? 'rgba(66, 135, 245, 0.6)' : 'rgba(255,255,255,0.1)'} onMouseOut={(e) => e.currentTarget.style.background = weatherMode === 'rainy' ? 'rgba(66, 135, 245, 0.4)' : 'rgba(0,0,0,0.4)'} title={weatherMode === 'rainy' ? "Disable Rainy Mode" : "Enable Rainy Mode"}>
+              <span style={{ fontSize: '20px' }}>{weatherMode === 'rainy' ? '🌧️' : '☀️'}</span>
+            </button>
             <button onClick={() => setIsPowerSave(!isPowerSave)} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '48px', height: '48px', background: isPowerSave ? 'rgba(76, 175, 80, 0.4)' : 'rgba(0,0,0,0.4)', backdropFilter: 'blur(20px)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '50%', boxShadow: '0 10px 30px rgba(0,0,0,0.3)', cursor: 'pointer', transition: 'background 0.2s' }} onMouseOver={(e) => e.currentTarget.style.background = isPowerSave ? 'rgba(76, 175, 80, 0.6)' : 'rgba(255,255,255,0.1)'} onMouseOut={(e) => e.currentTarget.style.background = isPowerSave ? 'rgba(76, 175, 80, 0.4)' : 'rgba(0,0,0,0.4)'} title={isPowerSave ? "Disable Power Save (Show Video)" : "Enable Power Save (Static Image)"}>
               <span style={{ fontSize: '20px' }}>{isPowerSave ? '🔋' : '⚡'}</span>
             </button>
