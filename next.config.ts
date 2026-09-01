@@ -8,8 +8,7 @@ const withPWA = withPWAInit({
 });
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  turbopack: {}
+  /* Turbopack removed — causes lightningcss binary issues on Netlify Linux */
 };
 
 export default withPWA(nextConfig);
